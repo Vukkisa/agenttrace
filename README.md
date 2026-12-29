@@ -93,7 +93,7 @@ $ agenttrace analyze --session 11111111
 | `agenttrace analyze --session <id>` | Analyze one session (full ID or unique prefix) |
 | `agenttrace analyze --latest` | Analyze the most recently modified session |
 | `agenttrace analyze --all [--json]` | Totals across all sessions, by model and by day |
-| `agenttrace watch [--session <id>] [--interval 2] [--once]` | Live view of a running session (see [Live monitoring](#live-monitoring)) |
+| `agenttrace watch [--session <id>] [--project <name>] [--interval 2] [--once]` | Live view of a running session (see [Live monitoring](#live-monitoring)) |
 | `agenttrace hook [--print-settings]` | Claude Code hook that reports repeated failures to Claude |
 | `agenttrace report --session <id> [--out file.html]` | Write an offline HTML report |
 | `agenttrace report --latest` | HTML report for the latest session |
@@ -120,7 +120,7 @@ agenttrace watch
 ```
 
 ```
-AgentTrace live · claude-code 1fabd8a4 · /home/dev/app
+AgentTrace live · claude-code 1fabd8a4 · app
 
 NOW      Bash: npm run build
          started 48s ago, no result yet (still running, or waiting for your approval)
@@ -132,7 +132,7 @@ COST     $1.20 whole session, estimated at API prices
 WARNING  Failed 3 times in a row since 10:42:07 AM: Bash: python3 check.py
 ```
 
-It follows the most recently active session, or the one given with `--session`. It works for Claude Code and Codex.
+It follows the most recently active session and moves to another one only after the current one stops. Use `--project <name>` to see one project only (part of the folder name is enough), or `--session <id>` to stay on one session. It works for Claude Code and Codex.
 
 **Tell Claude when it is stuck (Claude Code only).** Print the settings block and add it to `.claude/settings.json` in your project, or `~/.claude/settings.json` for every project. AgentTrace never edits these files itself.
 

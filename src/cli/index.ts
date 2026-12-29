@@ -228,16 +228,17 @@ program.command('pricing')
 
 program.command('watch')
   .description('Live view of a running session: current step, time, cost, failures. Ctrl+C to stop.')
-  .option('--session <id>', 'Session ID or unique prefix (default: most recently active)')
+  .option('--session <id>', 'Session ID or unique prefix (default: follow the active session)')
+  .option('--project <name>', 'Only sessions in a project folder whose name contains this')
   .option('--interval <seconds>', 'Refresh interval', '2')
   .option('--threshold <n>', 'Warn after this many failures in a row', '3')
   .option('--once', 'Print the current state once and exit')
-  .action(async (o: { session?: string; interval: string; threshold?: string; once?: boolean }) => {
+  .action(async (o: { session?: string; project?: string; interval: string; threshold?: string; once?: boolean }) => {
     const interval = Number(o.interval);
     if (!(interval >= 1)) throw new Error('--interval must be >= 1');
     const { threshold } = detectionOpts(o);
     const { watch } = await import('../live/watch.js');
-    await watch(pickRef({ session: o.session, latest: true }), { discovery: discOpts(), pricing: pricing(), threshold, intervalMs: interval * 1000, once: o.once });
+    await watch({ session: o.session, project: o.project, discovery: discOpts(), pricing: pricing(), threshold, intervalMs: interval * 1000, once: o.once });
   });
 
 program.command('hook')

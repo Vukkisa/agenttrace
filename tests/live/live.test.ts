@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { findAlert, failureStreak } from '../../src/live/alert.js';
 import { hookSettings, noteFor, runHook } from '../../src/live/hook.js';
 import { liveStatus } from '../../src/live/status.js';
-import { renderLive } from '../../src/live/watch.js';
+import { renderLive, SessionPicker } from '../../src/live/watch.js';
 import { parseClaudeSession } from '../../src/parsers/claude/index.js';
 import { loadPricing } from '../../src/pricing/index.js';
 import type { ToolCall } from '../../src/types.js';
@@ -140,6 +140,32 @@ describe('watch view', () => {
   });
   it('handles an empty log', async () => {
     expect(renderLive(await load([]), pricing, { threshold: 3, now: at(0) })).toContain('Waiting for the first message');
+  });
+});
+
+describe('choosing a session', () => {
+  const root = path.join(tmp, 'pick');
+  const put = (id: string, cwd: string, mtime: number, records: object[]) => {
+    const f = path.join(root, 'projects', path.basename(cwd), `${id}.jsonl`);
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, records.map(r => JSON.stringify({ ...r, sessionId: id, cwd })).join('\n') + '\n');
+    fs.utimesSync(f, mtime, mtime);
+  };
+  const A = 'aaaaaaaa-0000-4000-8000-000000000000'; const B = 'bbbbbbbb-0000-4000-8000-000000000000';
+  const picker = (o = {}) => new SessionPicker({ discovery: { claudeDir: root, agents: ['claude-code'] }, threshold: 3, ...o });
+
+  it('stays on a busy session, then follows the newest one after it stops', async () => {
+    put(A, '/home/dev/shop', 1000, [prompt(0)]);
+    const p = picker();
+    expect((await p.pick())?.sessionId).toBe(A);
+    put(B, '/home/dev/blog', 2000, [prompt(5)]);
+    expect((await p.pick())?.sessionId).toBe(A);
+    put(A, '/home/dev/shop', 1500, [prompt(0), done(20)]);
+    expect((await p.pick())?.sessionId).toBe(B);
+  });
+  it('can be limited to one project', async () => {
+    expect((await picker({ project: 'SHOP' }).pick())?.sessionId).toBe(A);
+    expect(await picker({ project: 'nope' }).pick()).toBeUndefined();
   });
 });
 

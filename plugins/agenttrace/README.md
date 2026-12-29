@@ -30,7 +30,11 @@ A plugin skill is namespaced, so the command is:
 
 Want the short `/agenttrace` instead? Install the standalone skill (see the main README), which gives the exact name without a namespace.
 
-The plugin starts the MCP server `agenttrace`, pinned to `@vukkisa/agenttrace@0.3.2`. Its tools appear as `mcp__plugin_agenttrace_agenttrace__*`. Bump the pin in `.mcp.json` when a new AgentTrace version is released.
+The plugin starts the MCP server `agenttrace`, pinned to `@vukkisa/agenttrace@0.3.2`. Its tools appear as `mcp__plugin_agenttrace_agenttrace__*`. Bump the pin in `.mcp.json` and `hooks/hooks.json` when a new AgentTrace version is released.
+
+## Repeated-failure notes
+
+The plugin also runs `agenttrace hook` after a failed tool call. It stays silent until the same step has failed 3 times, then gives Claude a short note with counts, times and estimated cost. It never blocks a step. Set the environment variable `AGENTTRACE_HOOK=off` to turn it off. If you added the hook to your own settings earlier, remove it there, or Claude gets each note twice.
 
 ## Avoid duplicate servers
 

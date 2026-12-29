@@ -248,6 +248,7 @@ program.command('hook')
   .action(async (o: { threshold?: string; printSettings?: boolean }) => {
     const { runHook, hookSettings } = await import('../live/hook.js');
     if (o.printSettings) { console.log(json(hookSettings())); return; }
+    if (process.env.AGENTTRACE_HOOK === 'off') return;
     if (process.stdin.isTTY) throw new Error('this command is run by Claude Code. Use "agenttrace hook --print-settings" to set it up.');
     try {
       let raw = '';

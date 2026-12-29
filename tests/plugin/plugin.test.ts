@@ -148,6 +148,12 @@ describe('plugin manifest and MCP config', () => {
     expect(s.url).toBeUndefined();
   });
 
+  it('runs the hook from the same pinned package, on failed tool calls only', () => {
+    const { hooks } = readJson(join(PLUGIN, 'hooks/hooks.json'));
+    expect(Object.keys(hooks)).toEqual(['PostToolUseFailure']);
+    expect(hooks.PostToolUseFailure[0].hooks).toEqual([{ type: 'command', command: `npx -y @vukkisa/agenttrace@${pkg.version} hook`, timeout: 15 }]);
+  });
+
   it('keeps the plugin version in step with the package version', () => {
     expect(readJson(join(PLUGIN, '.claude-plugin/plugin.json')).version).toBe(pkg.version);
   });

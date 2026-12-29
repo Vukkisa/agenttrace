@@ -177,7 +177,12 @@ describe('CLI', () => {
     const r = spawnSync(process.execPath, [path.join(ROOT, 'node_modules/typescript/bin/tsc'), '-p', path.join(ROOT, 'tsconfig.json'), '--outDir', dist], { encoding: 'utf8' });
     if (r.status !== 0) throw new Error(r.stdout + r.stderr);
   }, 60_000);
-  const cli = (args: string[], input = '') => spawnSync(process.execPath, [path.join(dist, 'cli/index.js'), ...args], { input, encoding: 'utf8' });
+  const cli = (args: string[], input = '', env = {}) => spawnSync(process.execPath, [path.join(dist, 'cli/index.js'), ...args], { input, encoding: 'utf8', env: { ...process.env, ...env } });
+  it('hook speaks on the third failure and can be turned off', () => {
+    const f = transcript([prompt(0), ...failing('c1', 10), ...failing('c2', 60)]);
+    expect(JSON.parse(cli(['hook'], event(f)).stdout).hookSpecificOutput.additionalContext).toContain('failed 3 times');
+    expect(cli(['hook'], event(f), { AGENTTRACE_HOOK: 'off' }).stdout).toBe('');
+  });
   it('hook exits 0 with no output on bad input, so it cannot disturb a session', () => {
     const r = cli(['hook'], 'not json');
     expect(r.status).toBe(0);

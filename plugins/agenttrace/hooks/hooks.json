@@ -1,0 +1,16 @@
+{
+  "description": "Tells Claude when the same step keeps failing. Set AGENTTRACE_HOOK=off to turn it off.",
+  "hooks": {
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx -y @vukkisa/agenttrace@0.3.2 hook",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

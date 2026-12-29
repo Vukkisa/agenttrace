@@ -134,7 +134,9 @@ WARNING  Failed 3 times in a row since 10:42:07 AM: Bash: python3 check.py
 
 It follows the most recently active session and moves to another one only after the current one stops. Use `--project <name>` to see one project only (part of the folder name is enough), or `--session <id>` to stay on one session. It works for Claude Code and Codex.
 
-**Tell Claude when it is stuck (Claude Code only).** Print the settings block and add it to `.claude/settings.json` in your project, or `~/.claude/settings.json` for every project. AgentTrace never edits these files itself.
+**Tell Claude when it is stuck (Claude Code only).** The [plugin](#agenttrace-command-and-claude-code-plugin) turns this on for you, with no settings to edit. Adding only the MCP server does not: an MCP server cannot install hooks.
+
+Without the plugin, print the settings block and add it to `.claude/settings.json` in your project, or `~/.claude/settings.json` for every project. AgentTrace never edits these files itself.
 
 ```bash
 agenttrace hook --print-settings
@@ -150,6 +152,8 @@ What to know:
 
 - The hook informs Claude. It does not block anything or fix the error itself, and Claude decides what to do.
 - The note has counts, times and cost only: no commands, paths or error text.
+- To turn it off, set the environment variable `AGENTTRACE_HOOK=off`.
+- Use the plugin or the settings block, not both, or Claude gets each note twice.
 - If the hook itself fails, it exits quietly and the session carries on.
 - Only calls the agent marks as failed count. `npm test | tail` reports the exit code of `tail`, so a failing test piped that way looks like a success.
 - The log records when a step starts and ends, not what happens inside it, and not whether it is waiting for approval.
@@ -231,7 +235,7 @@ scripts/install-skill.sh --apply    # copies SKILL.md to ~/.claude/skills/agentt
 
 It never overwrites a different existing skill unless you pass `--force` (the old file is saved as `SKILL.md.bak`), and never touches your MCP registration or settings. Remove it with `scripts/install-skill.sh --uninstall --apply`. Restart Claude Code after installing or removing.
 
-**Option B: plugin** (bundles the MCP server and the skill, [`plugins/agenttrace`](plugins/agenttrace)). Try it without installing anything:
+**Option B: plugin** (bundles the MCP server, the skill and the [repeated-failure hook](#live-monitoring), [`plugins/agenttrace`](plugins/agenttrace)). Try it without installing anything:
 
 ```bash
 claude --plugin-dir ./plugins/agenttrace

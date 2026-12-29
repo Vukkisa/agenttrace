@@ -10,7 +10,7 @@ AgentTrace runs entirely on your computer. The author does not receive any of yo
 
 **MCP server and plugin.** The MCP server returns summaries and evidence only, and its output becomes part of your conversation with the assistant. Command text is off by default.
 
-**Claude Code hook (optional).** If you add `agenttrace hook` to your Claude Code settings, Claude Code passes it each failed tool call on your machine. When a failure repeats, it adds a note with counts, times and estimated cost to your conversation with the assistant. The note has no commands, paths, prompts or error text. AgentTrace never edits your settings.
+**Claude Code hook (optional).** If you install the plugin, or add `agenttrace hook` to your Claude Code settings, Claude Code passes it each failed tool call on your machine. When a failure repeats, it adds a note with counts, times and estimated cost to your conversation with the assistant. The note has no commands, paths, prompts or error text. Set `AGENTTRACE_HOOK=off` to turn it off. AgentTrace never edits your settings.
 
 **What it stores.** A summary cache in your user cache folder holding per-session counts, token totals, timing, model names, project folder, and each log file's size and modification time. It holds no prompts, commands or tool output. Permissions are `0600`. Disable it with `--no-cache` or delete it with `agenttrace cache clear`. Reports are written only where you choose, with `0600` permissions.
 

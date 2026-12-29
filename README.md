@@ -26,6 +26,7 @@ Everything runs offline. Nothing is uploaded, no LLM is used, no API key is need
 - **Correct token accounting.** Claude splits one API response over several log records with repeated usage; Codex writes cumulative totals, often repeatedly. AgentTrace de-duplicates and uses deltas instead of double counting.
 - **Honest numbers.** Every metric is labelled *measured*, *observed*, *estimated* or *heuristic*. Cost is never guessed for unknown models.
 - **Failure and loop detection.** Deterministic rules with a configurable threshold, each finding showing occurrences, time range, whether it later succeeded and why it was flagged.
+- **Live monitoring.** `agenttrace watch` shows what a running session is doing; an optional Claude Code hook tells Claude when it keeps hitting the same failure.
 - **Offline HTML reports.** One self-contained file per session: no scripts, no external requests.
 - **Fast repeat runs.** A local summary cache makes `analyze --all` and `sessions` re-parse only new or changed logs.
 - **Privacy by default.** Prompts, assistant text, file contents and tool output never appear in reports or in the cache.
@@ -92,6 +93,8 @@ $ agenttrace analyze --session 11111111
 | `agenttrace analyze --session <id>` | Analyze one session (full ID or unique prefix) |
 | `agenttrace analyze --latest` | Analyze the most recently modified session |
 | `agenttrace analyze --all [--json]` | Totals across all sessions, by model and by day |
+| `agenttrace watch [--session <id>] [--interval 2] [--once]` | Live view of a running session (see [Live monitoring](#live-monitoring)) |
+| `agenttrace hook [--print-settings]` | Claude Code hook that reports repeated failures to Claude |
 | `agenttrace report --session <id> [--out file.html]` | Write an offline HTML report |
 | `agenttrace report --latest` | HTML report for the latest session |
 | `agenttrace inspect [--session <id>] [--json]` | Parser diagnostics: record-type counts, unsupported records, malformed lines. No content. |
@@ -105,6 +108,51 @@ $ agenttrace analyze --session 11111111
 **Global options:** `--claude-dir <path>`, `--codex-dir <path>`, `--pricing <file>`, `--agent claude-code|codex`, `--no-cache`.
 
 **Detection options** (`analyze`, `report`): `--threshold <n>` (default 3), `--pause-minutes <n>` (default 5), `--show-errors` (include redacted first-line error excerpts; off by default).
+
+## Live monitoring
+
+> Not in a published release yet. Use the "From source" install.
+
+**See what is happening.** Start your agent, then run this in a second terminal:
+
+```bash
+agenttrace watch
+```
+
+```
+AgentTrace live · claude-code 1fabd8a4 · /home/dev/app
+
+NOW      Bash: npm run build
+         started 48s ago, no result yet (still running, or waiting for your approval)
+
+TIME     16m 20s since your last prompt
+STEPS    41 tool calls, 6 failed, 5 file(s) changed since your last prompt
+COST     $1.20 whole session, estimated at API prices
+
+WARNING  Failed 3 times in a row since 10:42:07 AM: Bash: python3 check.py
+```
+
+It follows the most recently active session, or the one given with `--session`. It works for Claude Code and Codex.
+
+**Tell Claude when it is stuck (Claude Code only).** Print the settings block and add it to `.claude/settings.json` in your project, or `~/.claude/settings.json` for every project. AgentTrace never edits these files itself.
+
+```bash
+agenttrace hook --print-settings
+```
+
+Claude Code then runs `agenttrace hook` after each failed tool call. The hook stays silent until the same call has failed 3 times without a success, or the same error has come back 3 times within 10 minutes from different calls. Then Claude gets a short note next to the error, for example:
+
+> AgentTrace: this exact call has failed 3 times over 4m 10s without a success. No file edits were recorded between the attempts. The error output started the same way each time (ignoring numbers and paths). Another run is only useful after the cause in the error output has been addressed. Estimated session cost so far: $1.20 at API list prices.
+
+You see a one-line version. The note repeats on the 6th failure, the 9th, and so on.
+
+What to know:
+
+- The hook informs Claude. It does not block anything or fix the error itself, and Claude decides what to do.
+- The note has counts, times and cost only: no commands, paths or error text.
+- If the hook itself fails, it exits quietly and the session carries on.
+- Only calls the agent marks as failed count. `npm test | tail` reports the exit code of `tail`, so a failing test piped that way looks like a success.
+- The log records when a step starts and ends, not what happens inside it, and not whether it is waiting for approval.
 
 ## Use with Claude Code (MCP)
 
@@ -333,6 +381,7 @@ src/
   pricing/        pricing table + defaults
   privacy/        redaction
   reports/        text + offline HTML
+  live/           watch view, repeated-failure alerts, Claude Code hook
 tests/            parsers/, analytics/, reports/, cache/, fixtures/ (synthetic)
 scripts/          check-package.mjs
 ```

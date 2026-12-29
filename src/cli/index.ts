@@ -226,6 +226,39 @@ program.command('pricing')
     if (t.loadedFrom.length) console.log(`\nOverrides loaded from: ${t.loadedFrom.join(', ')}`);
   });
 
+program.command('watch')
+  .description('Live view of a running session: current step, time, cost, failures. Ctrl+C to stop.')
+  .option('--session <id>', 'Session ID or unique prefix (default: most recently active)')
+  .option('--interval <seconds>', 'Refresh interval', '2')
+  .option('--threshold <n>', 'Warn after this many failures in a row', '3')
+  .option('--once', 'Print the current state once and exit')
+  .action(async (o: { session?: string; interval: string; threshold?: string; once?: boolean }) => {
+    const interval = Number(o.interval);
+    if (!(interval >= 1)) throw new Error('--interval must be >= 1');
+    const { threshold } = detectionOpts(o);
+    const { watch } = await import('../live/watch.js');
+    await watch(pickRef({ session: o.session, latest: true }), { discovery: discOpts(), pricing: pricing(), threshold, intervalMs: interval * 1000, once: o.once });
+  });
+
+program.command('hook')
+  .description('Claude Code hook: tells Claude when it keeps hitting the same failure. Reads the event from stdin.')
+  .option('--threshold <n>', 'Tell Claude after this many failures', '3')
+  .option('--print-settings', 'Print the settings block to add to .claude/settings.json (changes nothing)')
+  .action(async (o: { threshold?: string; printSettings?: boolean }) => {
+    const { runHook, hookSettings } = await import('../live/hook.js');
+    if (o.printSettings) { console.log(json(hookSettings())); return; }
+    if (process.stdin.isTTY) throw new Error('this command is run by Claude Code. Use "agenttrace hook --print-settings" to set it up.');
+    try {
+      let raw = '';
+      for await (const chunk of process.stdin) raw += chunk;
+      const out = await runHook(raw, { threshold: detectionOpts(o).threshold, pricing });
+      if (out) console.log(JSON.stringify(out));
+    } catch (e) {
+      // A monitoring problem must never get in the way of the session: report it and exit 0.
+      console.error(`agenttrace hook: ${(e as Error).message}`);
+    }
+  });
+
 program.command('mcp')
   .description('Run the local MCP server over stdio (list_sessions, analyze_session, get_failures, cost_summary). Read-only; stdout is protocol only.')
   .action(async () => {

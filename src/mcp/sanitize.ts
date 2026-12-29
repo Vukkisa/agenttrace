@@ -98,7 +98,7 @@ const SAFE_SUBJECT_KINDS = new Set(['repeated-permission-error', 'similar-errors
 
 /**
  * Neutral, fixed-template description built only from counts and times. Deliberately not
- * the engine's `why`/`recommendation` text: those can quote commands and recommendations are v0.5.
+ * the engine's `why`/`recommendation` text: those can quote commands and recommendations are planned for v0.6.
  */
 function describe(f: Finding): string {
   const win = f.spanMs !== undefined ? ` Observed span first to last: ${Math.round(f.spanMs / 1000)}s (includes any waiting).` : '';
